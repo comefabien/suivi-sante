@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon Suivi Santé</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #080f1e 0%, #0d1829 50%, #060d18 100%);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    color: #e2e8f0;
+    padding: 20px 16px 60px;
+  }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+  input[type="checkbox"] { accent-color: #38bdf8; width: 16px; height: 16px; cursor: pointer; }
+
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* HEADER */
+  .header { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+  .header-label { font-size: 10px; color: #38bdf8; font-family: 'Space Mono', monospace; letter-spacing: 3px; margin-bottom: 4px; }
+  .header h1 { font-size: 28px; font-weight: 300; letter-spacing: -0.5px; color: #f1f5f9; }
+  .header h1 span { font-weight: 600; color: #38bdf8; }
+  .entry-count { font-size: 13px; color: #475569; font-family: 'Space Mono', monospace; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; background: #0f172a; border-radius: 12px; padding: 4px; margin-bottom: 20px; }
+  .tab { flex: 1; padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 500; transition: all 0.2s; background: transparent; color: #64748b; }
+  .tab.active { background: #1e40af; color: #fff; }
+
+  /* SECTION */
+  .section { background: linear-gradient(135deg, #1e293b 0%, #162032 100%); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .section-icon { font-size: 20px; }
+  .section-title { font-size: 13px; font-family: 'Space Mono', monospace; letter-spacing: 2px; text-transform: uppercase; }
+
+  /* INPUTS */
+  .base-input { background: #0f172a; border-radius: 8px; color: #e2e8f0; padding: 6px 10px; font-size: 13px; font-family: 'Space Mono', monospace; outline: none; transition: border-color 0.2s; width: 100%; }
+  input[type="date"], input[type="time"] { background: #0f172a; border: 1px solid #1e3a5f; border-radius: 8px; color: #e2e8f0; padding: 6px 10px; font-size: 13px; font-family: 'Space Mono', monospace; outline: none; width: 100%; }
+
+  /* MEAL GRID */
+  .meal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .macro-label { font-size: 10px; font-family: 'Space Mono', monospace; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 3px; }
+  .meal-block { background: #0f172a; border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+  .meal-name-label { font-size: 12px; color: #94a3b8; margin-bottom: 8px; font-weight: 600; }
+  .macro-input { background: #0f172a; border-radius: 8px; color: #e2e8f0; padding: 6px 8px; font-size: 13px; font-family: 'Space Mono', monospace; outline: none; width: 100%; transition: border-color 0.2s; }
+
+  /* TOTALS */
+  .totals-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: linear-gradient(135deg, #1e3a5f22, #0f172a); border-radius: 12px; padding: 14px; border: 1px solid #38bdf822; }
+  .total-item { text-align: center; }
+  .total-item-label { font-size: 9px; color: #64748b; font-family: 'Space Mono', monospace; letter-spacing: 1px; }
+  .total-item-val { font-size: 20px; font-family: 'Space Mono', monospace; font-weight: 700; }
+  .total-item-unit { font-size: 10px; color: #475569; }
+
+  /* MICROS */
+  .micros-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .micro-item { display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 10px; padding: 8px 12px; transition: all 0.2s; }
+  .micro-item span { font-size: 13px; transition: color 0.2s; }
+
+  /* SLEEP QUALITY */
+  .quality-grid { display: flex; gap: 8px; }
+  .quality-btn { flex: 1; padding: 8px 4px; border-radius: 8px; border: none; cursor: pointer; font-size: 11px; transition: all 0.2s; }
+
+  /* ENERGY DOTS */
+  .energy-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .energy-row-label { width: 110px; font-size: 13px; color: #94a3b8; flex-shrink: 0; }
+  .dots-row { display: flex; gap: 6px; align-items: center; }
+  .dot { width: 28px; height: 28px; border-radius: 50%; border: none; cursor: pointer; transition: all 0.2s; }
+  .dot-label { font-size: 12px; color: #94a3b8; margin-left: 4px; }
+
+  /* SAVE BTN */
+  .save-btn { width: 100%; padding: 14px 0; border: none; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-family: 'DM Sans', sans-serif; box-shadow: 0 4px 20px #1d4ed844; }
+
+  /* HISTORY */
+  .history-item { background: linear-gradient(135deg, #1e293b, #162032); border: 1px solid #1e3a5f; border-radius: 14px; padding: 14px 16px; cursor: pointer; transition: all 0.2s; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .history-item:hover { border-color: #38bdf844; }
+  .history-stat { }
+  .history-stat-label { font-size: 9px; color: #64748b; font-family: 'Space Mono', monospace; }
+  .history-stat-val { font-size: 16px; font-family: 'Space Mono', monospace; }
+
+  /* INSIGHTS */
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  .stat-card { background: #0f172a; border-radius: 10px; padding: 10px 14px; }
+  .stat-card-label { font-size: 10px; color: #64748b; font-family: 'Space Mono', monospace; letter-spacing: 1px; }
+  .stat-card-val { font-size: 22px; font-family: 'Space Mono', monospace; margin-top: 2px; }
+  .insight-card { border-radius: 12px; padding: 12px 16px; display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+  .insight-text { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+
+  /* 2-col grid for date/hydration */
+  .two-col { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+  .two-col > div { flex: 1; min-width: 140px; }
+  .field-label { font-size: 10px; color: #64748b; font-family: 'Space Mono', monospace; letter-spacing: 1px; display: block; margin-bottom: 4px; }
+
+  /* TEXTAREA */
+  textarea { width: 100%; background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; color: #e2e8f0; padding: 12px; font-size: 13px; font-family: 'DM Sans', sans-serif; resize: vertical; outline: none; line-height: 1.5; }
+
+  .hidden { display: none; }
+  .tab-content { }
+
+  .empty-state { text-align: center; color: #475569; padding: 40px; font-size: 14px; line-height: 2; }
+
+  /* EXPORT/IMPORT */
+  .io-bar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .io-btn { flex: 1; min-width: 120px; padding: 10px 14px; border-radius: 10px; border: none; cursor: pointer; font-size: 12px; font-family: 'Space Mono', monospace; font-weight: 700; letter-spacing: 1px; transition: all 0.2s; }
+  .io-btn-export { background: #0f172a; border: 1px solid #34d39944; color: #34d399; }
+  .io-btn-export:hover { background: #34d39922; }
+  .io-btn-import { background: #0f172a; border: 1px solid #f59e0b44; color: #f59e0b; }
+  .io-btn-import:hover { background: #f59e0b22; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid #34d39966; color: #34d399; padding: 10px 20px; border-radius: 10px; font-size: 13px; font-family: 'Space Mono', monospace; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="header-label">HEALTH TRACKER</div>
+      <h1>Mon suivi <span>santé</span></h1>
+    </div>
+    <div class="entry-count" id="entry-count">0 jour enregistré</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('journal')">📝 Journal</button>
+    <button class="tab" onclick="switchTab('historique')">📅 Historique</button>
+    <button class="tab" onclick="switchTab('insights')">💡 Tendances</button>
+  </div>
+
+  <!-- EXPORT / IMPORT BAR -->
+  <div class="io-bar">
+    <button class="io-btn io-btn-export" onclick="exportJSON()">📤 EXPORTER MES DONNÉES</button>
+    <button class="io-btn io-btn-import" onclick="document.getElementById('import-input').click()">📥 IMPORTER DES DONNÉES</button>
+    <input type="file" id="import-input" accept=".json" style="display:none;" onchange="importJSON(event)">
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <!-- JOURNAL TAB -->
+  <div id="tab-journal" class="tab-content">
+
+    <!-- Date + Hydration -->
+    <div class="two-col">
+      <div>
+        <label class="field-label">DATE</label>
+        <input type="date" id="entry-date" style="width:100%">
+      </div>
+      <div>
+        <label class="field-label">💧 HYDRATATION (ml)</label>
+        <input type="number" id="hydration" placeholder="ex: 1500" class="base-input" style="border:1px solid #1e3a5f;">
+      </div>
+    </div>
+
+    <!-- MACROS -->
+    <div class="section" style="border:1px solid #38bdf822;">
+      <div class="section-header">
+        <span class="section-icon">🍽️</span>
+        <h3 class="section-title" style="color:#38bdf8;">Alimentation & Macros</h3>
+      </div>
+      <div id="meals-container"></div>
+      <!-- Totaux -->
+      <div class="totals-grid">
+        <div class="total-item">
+          <div class="total-item-label">TOTAL KCAL</div>
+          <div class="total-item-val" id="total-cal" style="color:#f59e0b;">0</div>
+          <div class="total-item-unit">kcal</div>
+        </div>
+        <div class="total-item">
+          <div class="total-item-label">PROTÉINES</div>
+          <div class="total-item-val" id="total-prot" style="color:#22c55e;">0</div>
+          <div class="total-item-unit">g</div>
+        </div>
+        <div class="total-item">
+          <div class="total-item-label">GLUCIDES</div>
+          <div class="total-item-val" id="total-gluc" style="color:#38bdf8;">0</div>
+          <div class="total-item-unit">g</div>
+        </div>
+        <div class="total-item">
+          <div class="total-item-label">LIPIDES</div>
+          <div class="total-item-val" id="total-lip" style="color:#f472b6;">0</div>
+          <div class="total-item-unit">g</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MICROS -->
+    <div class="section" style="border:1px solid #a78bfa22;">
+      <div class="section-header">
+        <span class="section-icon">🧪</span>
+        <h3 class="section-title" style="color:#a78bfa;">Micronutriments du jour</h3>
+      </div>
+      <div class="micros-grid" id="micros-container"></div>
+      <div style="margin-top:10px;font-size:11px;color:#475569;text-align:right;" id="micros-count">0/10 cochés</div>
+    </div>
+
+    <!-- SOMMEIL -->
+    <div class="section" style="border:1px solid #818cf822;">
+      <div class="section-header">
+        <span class="section-icon">🌙</span>
+        <h3 class="section-title" style="color:#818cf8;">Sommeil</h3>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px;">
+        <div>
+          <label class="field-label" style="color:#818cf8;">COUCHER</label>
+          <input type="time" id="sleep-bedtime" style="width:100%;">
+        </div>
+        <div>
+          <label class="field-label" style="color:#818cf8;">RÉVEIL</label>
+          <input type="time" id="sleep-wakeup" style="width:100%;">
+        </div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="field-label" style="color:#818cf8;">DURÉE ESTIMÉE (heures)</label>
+        <input type="number" step="0.5" id="sleep-duration" placeholder="ex: 7.5" class="base-input" style="border:1px solid #818cf833;">
+      </div>
+      <div>
+        <label class="field-label" style="color:#818cf8;margin-bottom:8px;display:block;">QUALITÉ DU SOMMEIL</label>
+        <div class="quality-grid" id="quality-container"></div>
+      </div>
+    </div>
+
+    <!-- ÉNERGIE -->
+    <div class="section" style="border:1px solid #fbbf2422;">
+      <div class="section-header">
+        <span class="section-icon">⚡</span>
+        <h3 class="section-title" style="color:#fbbf24;">Ressenti & Énergie</h3>
+      </div>
+      <div id="energy-container"></div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="section" style="border:1px solid #34d39922;">
+      <div class="section-header">
+        <span class="section-icon">📓</span>
+        <h3 class="section-title" style="color:#34d399;">Notes libres</h3>
+      </div>
+      <textarea id="notes" rows="3" placeholder="Activité physique, stress, remarques particulières..."></textarea>
+    </div>
+
+    <button class="save-btn" id="save-btn" onclick="saveEntry()" style="background:linear-gradient(135deg,#1d4ed8,#1e40af);">
+      💾 Sauvegarder la journée
+    </button>
+  </div>
+
+  <!-- HISTORIQUE TAB -->
+  <div id="tab-historique" class="tab-content hidden">
+    <div id="history-container"></div>
+  </div>
+
+  <!-- INSIGHTS TAB -->
+  <div id="tab-insights" class="tab-content hidden">
+    <div class="section" style="border:1px solid #f59e0b22;">
+      <div class="section-header">
+        <span class="section-icon">💡</span>
+        <h3 class="section-title" style="color:#f59e0b;">Analyse des tendances</h3>
+      </div>
+      <div id="insights-container"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'health-tracker-v1';
+const MEALS = ['Petit déj', 'Déjeuner', 'Dîner', 'Collation'];
+const MICROS = { vitC:'Vit. C', vitD:'Vit. D', vitB12:'Vit. B12', magnesium:'Magnésium', omega3:'Oméga-3', zinc:'Zinc', fer:'Fer', calcium:'Calcium', potassium:'Potassium', fibres:'Fibres' };
+const ENERGY_SLOTS = { matin:'☀️ Matin', midi:'🌤 Midi', apresMidi:'🌅 Après-midi', soir:'🌙 Soir' };
+const QUALITY_LABELS = ['','😩 Très mauvais','😔 Mauvais','😐 Moyen','😊 Bon','😴 Excellent'];
+const ENERGY_LABELS = ['','💀 Épuisé','😩 Fatigué','😐 Neutre','⚡ Bien','🔥 Super'];
+const MACRO_COLORS = { calories:'#f59e0b', proteines:'#22c55e', glucides:'#38bdf8', lipides:'#f472b6' };
+
+let state = {
+  entries: [],
+  currentDate: new Date().toISOString().split('T')[0],
+  sleepQuality: 3,
+  energy: { matin:3, midi:3, apresMidi:3, soir:3 },
+};
+
+// Load from localStorage
+function load() {
+  try {
+    const d = localStorage.getItem(STORAGE_KEY);
+    if (d) state.entries = JSON.parse(d);
+  } catch(e) {}
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.entries)); } catch(e) {}
+}
+
+function getToday() { return new Date().toISOString().split('T')[0]; }
+
+// BUILD MEALS
+function buildMeals() {
+  const c = document.getElementById('meals-container');
+  c.innerHTML = '';
+  MEALS.forEach((name, i) => {
+    c.innerHTML += `
+      <div class="meal-block">
+        <div class="meal-name-label">${name}</div>
+        <div class="meal-grid">
+          <div>
+            <span class="macro-label" style="color:#94a3b8;">Description</span>
+            <input class="macro-input" style="border:1px solid #94a3b833;" type="text" id="meal-${i}-desc" placeholder="Plat...">
+          </div>
+          <div>
+            <span class="macro-label" style="color:#f59e0b;">kcal</span>
+            <input class="macro-input" style="border:1px solid #f59e0b44;" type="number" id="meal-${i}-cal" placeholder="0" oninput="updateTotals()">
+          </div>
+          <div>
+            <span class="macro-label" style="color:#22c55e;">Prot (g)</span>
+            <input class="macro-input" style="border:1px solid #22c55e44;" type="number" id="meal-${i}-prot" placeholder="0" oninput="updateTotals()">
+          </div>
+          <div>
+            <span class="macro-label" style="color:#38bdf8;">Gluc (g)</span>
+            <input class="macro-input" style="border:1px solid #38bdf844;" type="number" id="meal-${i}-gluc" placeholder="0" oninput="updateTotals()">
+          </div>
+          <div>
+            <span class="macro-label" style="color:#f472b6;">Lip (g)</span>
+            <input class="macro-input" style="border:1px solid #f472b644;" type="number" id="meal-${i}-lip" placeholder="0" oninput="updateTotals()">
+          </div>
+        </div>
+      </div>`;
+  });
+}
+
+function updateTotals() {
+  let cal=0, prot=0, gluc=0, lip=0;
+  MEALS.forEach((_,i) => {
+    cal  += parseFloat(document.getElementById(`meal-${i}-cal`)?.value||0)||0;
+    prot += parseFloat(document.getElementById(`meal-${i}-prot`)?.value||0)||0;
+    gluc += parseFloat(document.getElementById(`meal-${i}-gluc`)?.value||0)||0;
+    lip  += parseFloat(document.getElementById(`meal-${i}-lip`)?.value||0)||0;
+  });
+  document.getElementById('total-cal').textContent  = Math.round(cal);
+  document.getElementById('total-prot').textContent = Math.round(prot);
+  document.getElementById('total-gluc').textContent = Math.round(gluc);
+  document.getElementById('total-lip').textContent  = Math.round(lip);
+}
+
+// BUILD MICROS
+function buildMicros() {
+  const c = document.getElementById('micros-container');
+  c.innerHTML = '';
+  Object.entries(MICROS).forEach(([key, label]) => {
+    c.innerHTML += `
+      <label class="micro-item" id="micro-label-${key}" style="background:#0f172a;border:1px solid #1e293b;" onclick="toggleMicro('${key}')">
+        <input type="checkbox" id="micro-${key}" onclick="event.stopPropagation();toggleMicro('${key}')">
+        <span id="micro-text-${key}" style="color:#64748b;">${label}</span>
+      </label>`;
+  });
+}
+
+function toggleMicro(key) {
+  const cb = document.getElementById(`micro-${key}`);
+  cb.checked = !cb.checked;
+  const label = document.getElementById(`micro-label-${key}`);
+  const text = document.getElementById(`micro-text-${key}`);
+  if (cb.checked) {
+    label.style.background = '#1e1b4b'; label.style.borderColor = '#a78bfa55';
+    text.style.color = '#c4b5fd';
+  } else {
+    label.style.background = '#0f172a'; label.style.borderColor = '#1e293b';
+    text.style.color = '#64748b';
+  }
+  updateMicrosCount();
+}
+
+function updateMicrosCount() {
+  const count = Object.keys(MICROS).filter(k => document.getElementById(`micro-${k}`)?.checked).length;
+  document.getElementById('micros-count').textContent = `${count}/10 cochés`;
+}
+
+// BUILD SLEEP QUALITY
+function buildSleepQuality() {
+  const c = document.getElementById('quality-container');
+  c.innerHTML = '';
+  for (let v=1;v<=5;v++) {
+    c.innerHTML += `<button class="quality-btn" id="quality-${v}" onclick="setSleepQuality(${v})">${QUALITY_LABELS[v]}</button>`;
+  }
+  setSleepQuality(state.sleepQuality, false);
+}
+
+function setSleepQuality(v, updateState=true) {
+  if (updateState) state.sleepQuality = v;
+  for (let i=1;i<=5;i++) {
+    const btn = document.getElementById(`quality-${i}`);
+    if (!btn) continue;
+    if (i === v) {
+      btn.style.background = '#4f46e5'; btn.style.color = '#fff';
+      btn.style.boxShadow = '0 0 12px #4f46e566';
+    } else {
+      btn.style.background = '#0f172a'; btn.style.color = '#475569';
+      btn.style.boxShadow = 'none';
+    }
+  }
+}
+
+// BUILD ENERGY
+function buildEnergy() {
+  const c = document.getElementById('energy-container');
+  c.innerHTML = '';
+  Object.entries(ENERGY_SLOTS).forEach(([key, label]) => {
+    let dots = '';
+    for (let v=1;v<=5;v++) {
+      dots += `<button class="dot" id="dot-${key}-${v}" onclick="setEnergy('${key}',${v})"></button>`;
+    }
+    c.innerHTML += `
+      <div class="energy-row">
+        <div class="energy-row-label">${label}</div>
+        <div class="dots-row">
+          ${dots}
+          <span class="dot-label" id="dot-label-${key}"></span>
+        </div>
+      </div>`;
+  });
+  Object.keys(ENERGY_SLOTS).forEach(key => setEnergy(key, state.energy[key], false));
+}
+
+function setEnergy(key, v, updateState=true) {
+  if (updateState) state.energy[key] = v;
+  for (let i=1;i<=5;i++) {
+    const dot = document.getElementById(`dot-${key}-${i}`);
+    if (!dot) continue;
+    const color = i <= 2 ? '#ef4444' : i === 3 ? '#f59e0b' : '#22c55e';
+    if (i <= v) {
+      dot.style.background = color;
+      dot.style.transform = i === v ? 'scale(1.2)' : 'scale(1)';
+      dot.style.boxShadow = i === v ? `0 0 10px ${color}88` : 'none';
+    } else {
+      dot.style.background = '#1e293b'; dot.style.transform = 'scale(1)'; dot.style.boxShadow = 'none';
+    }
+  }
+  document.getElementById(`dot-label-${key}`).textContent = ENERGY_LABELS[v];
+}
+
+// COLLECT FORM DATA
+function collectEntry() {
+  const date = document.getElementById('entry-date').value;
+  const meals = MEALS.map((name, i) => ({
+    name,
+    description: document.getElementById(`meal-${i}-desc`)?.value || '',
+    calories:   document.getElementById(`meal-${i}-cal`)?.value || '',
+    proteines:  document.getElementById(`meal-${i}-prot`)?.value || '',
+    glucides:   document.getElementById(`meal-${i}-gluc`)?.value || '',
+    lipides:    document.getElementById(`meal-${i}-lip`)?.value || '',
+  }));
+  const micros = {};
+  Object.keys(MICROS).forEach(k => { micros[k] = document.getElementById(`micro-${k}`)?.checked || false; });
+  return {
+    date,
+    hydration: document.getElementById('hydration').value,
+    meals,
+    micros,
+    sleep: {
+      bedtime:  document.getElementById('sleep-bedtime').value,
+      wakeup:   document.getElementById('sleep-wakeup').value,
+      duration: document.getElementById('sleep-duration').value,
+      quality:  state.sleepQuality,
+    },
+    energy: { ...state.energy },
+    notes: document.getElementById('notes').value,
+  };
+}
+
+// FILL FORM FROM ENTRY
+function fillForm(entry) {
+  document.getElementById('entry-date').value   = entry.date || getToday();
+  document.getElementById('hydration').value    = entry.hydration || '';
+  document.getElementById('sleep-bedtime').value = entry.sleep?.bedtime || '';
+  document.getElementById('sleep-wakeup').value  = entry.sleep?.wakeup || '';
+  document.getElementById('sleep-duration').value = entry.sleep?.duration || '';
+  document.getElementById('notes').value = entry.notes || '';
+
+  if (entry.meals) {
+    entry.meals.forEach((m, i) => {
+      const desc = document.getElementById(`meal-${i}-desc`); if (desc) desc.value = m.description || '';
+      const cal  = document.getElementById(`meal-${i}-cal`);  if (cal)  cal.value  = m.calories || '';
+      const prot = document.getElementById(`meal-${i}-prot`); if (prot) prot.value = m.proteines || '';
+      const gluc = document.getElementById(`meal-${i}-gluc`); if (gluc) gluc.value = m.glucides || '';
+      const lip  = document.getElementById(`meal-${i}-lip`);  if (lip)  lip.value  = m.lipides || '';
+    });
+    updateTotals();
+  }
+  if (entry.micros) {
+    Object.keys(MICROS).forEach(k => {
+      const cb = document.getElementById(`micro-${k}`);
+      if (cb) { cb.checked = entry.micros[k] || false; }
+      const label = document.getElementById(`micro-label-${k}`);
+      const text  = document.getElementById(`micro-text-${k}`);
+      if (entry.micros[k]) {
+        if (label) { label.style.background = '#1e1b4b'; label.style.borderColor = '#a78bfa55'; }
+        if (text)  text.style.color = '#c4b5fd';
+      } else {
+        if (label) { label.style.background = '#0f172a'; label.style.borderColor = '#1e293b'; }
+        if (text)  text.style.color = '#64748b';
+      }
+    });
+    updateMicrosCount();
+  }
+  if (entry.sleep?.quality) setSleepQuality(entry.sleep.quality);
+  if (entry.energy) {
+    state.energy = { ...entry.energy };
+    Object.keys(ENERGY_SLOTS).forEach(k => setEnergy(k, entry.energy[k] || 3, false));
+  }
+}
+
+// SAVE ENTRY
+function saveEntry() {
+  const entry = collectEntry();
+  state.entries = state.entries.filter(e => e.date !== entry.date);
+  state.entries.push(entry);
+  state.entries.sort((a,b) => b.date.localeCompare(a.date));
+  save();
+  updateEntryCount();
+
+  const btn = document.getElementById('save-btn');
+  btn.textContent = '✅ Journée sauvegardée !';
+  btn.style.background = 'linear-gradient(135deg,#059669,#047857)';
+  setTimeout(() => {
+    btn.textContent = '💾 Sauvegarder la journée';
+    btn.style.background = 'linear-gradient(135deg,#1d4ed8,#1e40af)';
+  }, 2000);
+}
+
+// UPDATE ENTRY COUNT
+function updateEntryCount() {
+  const n = state.entries.length;
+  document.getElementById('entry-count').textContent = `${n} jour${n !== 1 ? 's' : ''} enregistré${n !== 1 ? 's' : ''}`;
+}
+
+// RENDER HISTORY
+function renderHistory() {
+  const c = document.getElementById('history-container');
+  if (state.entries.length === 0) {
+    c.innerHTML = '<div class="empty-state">Aucune entrée pour l\'instant.<br>Commence par remplir ton journal ! 📝</div>';
+    return;
+  }
+  c.innerHTML = '';
+  state.entries.forEach(entry => {
+    const totalCal = (entry.meals||[]).reduce((s,m) => s+(parseFloat(m.calories)||0),0);
+    const avgE = entry.energy ? (Object.values(entry.energy).reduce((a,b)=>a+b,0)/4).toFixed(1) : null;
+    const eColor = avgE ? (parseFloat(avgE)>=4?'#22c55e':parseFloat(avgE)<=2?'#ef4444':'#f59e0b') : '#64748b';
+    const microsChecked = entry.micros ? Object.values(entry.micros).filter(Boolean).length : 0;
+    const dateStr = new Date(entry.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'});
+    c.innerHTML += `
+      <div class="history-item" onclick="loadEntry('${entry.date}')">
+        <div class="history-stat" style="min-width:90px;">
+          <div class="history-stat-label">DATE</div>
+          <div class="history-stat-val" style="color:#38bdf8;">${dateStr}</div>
+        </div>
+        <div style="flex:1;display:flex;gap:16px;flex-wrap:wrap;">
+          <div class="history-stat">
+            <div class="history-stat-label">KCAL</div>
+            <div class="history-stat-val" style="color:#f59e0b;">${totalCal||'—'}</div>
+          </div>
+          <div class="history-stat">
+            <div class="history-stat-label">SOMMEIL</div>
+            <div class="history-stat-val" style="color:#818cf8;">${entry.sleep?.duration?entry.sleep.duration+'h':'—'}</div>
+          </div>
+          <div class="history-stat">
+            <div class="history-stat-label">ÉNERGIE</div>
+            <div class="history-stat-val" style="color:${eColor};">${avgE?avgE+'/5':'—'}</div>
+          </div>
+          <div class="history-stat">
+            <div class="history-stat-label">MICROS</div>
+            <div class="history-stat-val" style="color:#a78bfa;">${microsChecked}/10</div>
+          </div>
+        </div>
+        <div style="font-size:18px;color:#334155;">→</div>
+      </div>`;
+  });
+}
+
+function loadEntry(date) {
+  const entry = state.entries.find(e => e.date === date);
+  if (!entry) return;
+  fillForm(entry);
+  switchTab('journal');
+}
+
+// RENDER INSIGHTS
+function renderInsights() {
+  const c = document.getElementById('insights-container');
+  if (state.entries.length < 2) {
+    c.innerHTML = '<div class="empty-state">Remplis au moins 2 jours pour voir les tendances ✨</div>';
+    return;
+  }
+  const withData = state.entries.filter(e => e.energy && e.sleep);
+  const avgEnergy = e => { const v=Object.values(e.energy); return v.reduce((a,b)=>a+b,0)/v.length; };
+  const highE = withData.filter(e => avgEnergy(e) >= 4);
+  const lowE  = withData.filter(e => avgEnergy(e) <= 2);
+
+  const avgSleep = arr => {
+    const v = arr.map(e=>parseFloat(e.sleep?.duration)).filter(v=>!isNaN(v));
+    return v.length ? (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1) : '—';
+  };
+  const avgCal = arr => {
+    const v = arr.map(e=>(e.meals||[]).reduce((s,m)=>s+(parseFloat(m.calories)||0),0)).filter(v=>v>0);
+    return v.length ? Math.round(v.reduce((a,b)=>a+b,0)/v.length) : '—';
+  };
+  const avgProt = arr => {
+    const v = arr.map(e=>(e.meals||[]).reduce((s,m)=>s+(parseFloat(m.proteines)||0),0)).filter(v=>v>0);
+    return v.length ? Math.round(v.reduce((a,b)=>a+b,0)/v.length) : '—';
+  };
+  const avgSleepQ = arr => {
+    const v = arr.map(e=>e.sleep?.quality).filter(v=>v);
+    return v.length ? (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1) : '—';
+  };
+  const avgCalAll = () => {
+    const v = withData.map(e=>(e.meals||[]).reduce((s,m)=>s+(parseFloat(m.calories)||0),0)).filter(v=>v>0);
+    return v.length ? Math.round(v.reduce((a,b)=>a+b,0)/v.length) : '—';
+  };
+
+  const sh = avgSleep(highE), sl = avgSleep(lowE);
+  const ch = avgCal(highE),   cl = avgCal(lowE);
+  const ph = avgProt(highE),  pl = avgProt(lowE);
+
+  const insights = [];
+  if (!isNaN(parseFloat(sh)) && !isNaN(parseFloat(sl)) && parseFloat(sh)-parseFloat(sl) > 0.5)
+    insights.push({ icon:'💤', color:'#818cf8', text:`Tu dors en moyenne ${sh}h les jours d'énergie haute vs ${sl}h les jours fatigués. Le sommeil semble fortement lié à ton énergie.` });
+  if (ch !== '—' && cl !== '—' && Math.abs(ch-cl) > 150)
+    insights.push({ icon:'🔥', color:'#f59e0b', text:`Tes journées d'énergie haute : ~${ch} kcal. Tes journées fatiguées : ~${cl} kcal. Un apport calorique ${ch>cl?'plus élevé':'plus faible'} semble associé à un meilleur ressenti.` });
+  if (ph !== '—' && pl !== '—' && ph-pl > 10)
+    insights.push({ icon:'💪', color:'#22c55e', text:`Tu consommes ~${ph}g de protéines les bons jours vs ~${pl}g les mauvais. Un apport protéique plus élevé est corrélé à une meilleure énergie.` });
+
+  let html = `<div class="stats-grid">
+    <div class="stat-card" style="border:1px solid #818cf833;">
+      <div class="stat-card-label">SOMMEIL (haute énergie)</div>
+      <div class="stat-card-val" style="color:#818cf8;">${sh}h</div>
+    </div>
+    <div class="stat-card" style="border:1px solid #f8717133;">
+      <div class="stat-card-label">SOMMEIL (basse énergie)</div>
+      <div class="stat-card-val" style="color:#f87171;">${sl}h</div>
+    </div>
+    <div class="stat-card" style="border:1px solid #38bdf833;">
+      <div class="stat-card-label">QUALITÉ SOMMEIL MOY.</div>
+      <div class="stat-card-val" style="color:#38bdf8;">${avgSleepQ(withData)}/5</div>
+    </div>
+    <div class="stat-card" style="border:1px solid #f59e0b33;">
+      <div class="stat-card-label">CALORIES MOY. TOTALES</div>
+      <div class="stat-card-val" style="color:#f59e0b;">${avgCalAll()} kcal</div>
+    </div>
+  </div>`;
+
+  if (insights.length === 0) {
+    html += '<p style="color:#64748b;font-size:13px;text-align:center;margin-top:10px;">Continue à remplir tes journées pour obtenir des patterns 📈</p>';
+  } else {
+    insights.forEach(ins => {
+      html += `<div class="insight-card" style="background:${ins.color}11;border:1px solid ${ins.color}33;">
+        <span style="font-size:20px;">${ins.icon}</span>
+        <p class="insight-text">${ins.text}</p>
+      </div>`;
+    });
+  }
+  c.innerHTML = html;
+}
+
+// SWITCH TABS
+function switchTab(tab) {
+  ['journal','historique','insights'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+    document.querySelectorAll('.tab')[['journal','historique','insights'].indexOf(t)].classList.toggle('active', t === tab);
+  });
+  if (tab === 'historique') renderHistory();
+  if (tab === 'insights') renderInsights();
+}
+
+// TOAST
+function showToast(msg, color='#34d399') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = color + '66';
+  t.style.color = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// EXPORT JSON
+function exportJSON() {
+  if (state.entries.length === 0) { showToast('⚠️ Aucune donnée à exporter', '#f59e0b'); return; }
+  const data = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), entries: state.entries }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const date = new Date().toISOString().split('T')[0];
+  a.href = url; a.download = `suivi-sante-${date}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast(`✅ ${state.entries.length} journée(s) exportée(s) !`);
+}
+
+// IMPORT JSON
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const imported = data.entries || (Array.isArray(data) ? data : null);
+      if (!imported) { showToast('❌ Format invalide', '#ef4444'); return; }
+      // Merge: imported entries take priority for same date
+      const merged = [...state.entries];
+      imported.forEach(entry => {
+        const idx = merged.findIndex(e => e.date === entry.date);
+        if (idx >= 0) merged[idx] = entry; else merged.push(entry);
+      });
+      merged.sort((a,b) => b.date.localeCompare(a.date));
+      state.entries = merged;
+      save();
+      updateEntryCount();
+      showToast(`✅ ${imported.length} journée(s) importée(s) !`);
+    } catch(err) { showToast('❌ Fichier JSON invalide', '#ef4444'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// INIT
+window.onload = () => {
+  load();
+  buildMeals();
+  buildMicros();
+  buildSleepQuality();
+  buildEnergy();
+  document.getElementById('entry-date').value = getToday();
+  updateEntryCount();
+
+  // Load today's entry if exists
+  const todayEntry = state.entries.find(e => e.date === getToday());
+  if (todayEntry) fillForm(todayEntry);
+};
+</script>
+</body>
+</html>
